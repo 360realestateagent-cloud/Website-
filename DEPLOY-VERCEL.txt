@@ -1,0 +1,43 @@
+﻿360 REAL ESTATE - VERCEL DEPLOYMENT
+
+This package includes the public website, admin screens, assets, and Supabase migrations.
+It is a TanStack Start + Nitro server application, not a static dist-only website.
+
+1. Extract this ZIP. Open a terminal in the folder containing package.json and vercel.json.
+2. Use Node.js 22.14 or newer supported Node.js 22 version.
+3. Run: npx vercel
+   Log in, create/link your project, and use this folder as the project root.
+   Alternatively, upload these extracted files to your Git repository and import that repo in Vercel.
+4. In Vercel > Project > Settings > Environment Variables, add the four variables
+   listed in .env.example. Copy their actual values from the ORIGINAL project's .env.
+   Set them for Production and Preview. No actual keys are included in this ZIP.
+   SUPABASE_URL equals VITE_SUPABASE_URL.
+   SUPABASE_PUBLISHABLE_KEY equals VITE_SUPABASE_PUBLISHABLE_KEY.
+5. Build command: npm run build. Install command: npm ci. Framework: Other.
+   Leave Output Directory override OFF. Nitro creates .vercel/output automatically.
+   Do not set Output Directory to dist. Do not add a static index.html rewrite.
+6. After adding the environment variables, deploy with: npx vercel --prod
+   Or redeploy from the Vercel dashboard if you imported a Git repository.
+7. In Supabase > Authentication > URL Configuration, set Site URL to your live
+   https://YOUR-SITE.vercel.app address and add the required auth redirect URLs.
+8. Admin login: https://YOUR-SITE.vercel.app/admin/login
+   Dashboard: https://YOUR-SITE.vercel.app/admin/dashboard
+   Use an existing Supabase account that has role 'admin' in public.user_roles.
+   Deploying files does not create admin credentials or grant admin access.
+
+DATABASE AND UPLOADS
+Use the same existing Supabase project to retain your current data, user accounts,
+and uploaded media. Vercel hosts the application; Supabase continues to host those.
+The supabase/migrations folder is schema history, not a backup of database rows or uploads.
+A new Supabase project needs schema migrations, data/storage transfer, and admin role setup.
+Do not blindly rerun these migrations against an existing production database.
+
+SERVER KEY
+The current admin screens use Supabase login and database RLS with the public key.
+If you later use the included server-side service-role client, configure
+SUPABASE_SERVICE_ROLE_KEY only as a server environment variable. Never use VITE_ for it.
+
+Excluded: node_modules, local .env credentials, Git/editor metadata, old logs and builds.
+Vercel/Nitro documentation:
+https://nitro.build/deploy/providers/vercel
+https://vercel.com/docs/cli/deploying-from-cli

@@ -1,0 +1,383 @@
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus, Pencil, Trash2, Loader2, Upload, ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
+import { useRows, useSaveRow, useDeleteRow, uploadMedia, type TableName } from "@/lib/admin";
+
+export type FieldType =
+  "text" | "textarea" | "number" | "select" | "switch" | "tags" | "image" | "images";
+
+export interface Field {
+  name: string;
+  label: string;
+  type: FieldType;
+  options?: { label: string; value: string }[];
+  required?: boolean;
+  full?: boolean;
+  placeholder?: string;
+}
+
+export interface Column {
+  name: string;
+  label: string;
+  render?: (row: Row) => ReactNode;
+}
+
+export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+interface Props {
+  table: TableName;
+  title: string;
+  subtitle?: string;
+  columns: Column[];
+  fields: Field[];
+  defaults?: Row;
+  canCreate?: boolean;
+  rowActions?: (row: Row) => ReactNode;
+  transform?: (values: Row) => Row;
+  order?: string;
+  bucket?: string;
+}
+
+export function ResourceManager({
+  table,
+  title,
+  subtitle,
+  columns,
+  fields,
+  defaults = {},
+  canCreate = true,
+  rowActions,
+  order,
+  transform,
+  bucket = "media",
+}: Props) {
+  const { data: rows = [], isLoading } = useRows(table, { order: order ?? "created_at" });
+  const save = useSaveRow(table);
+  const remove = useDeleteRow(table);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [values, setValues] = useState<Row>(defaults);
+  const [uploading, setUploading] = useState(false);
+
+  function openNew() {
+    setEditing(null);
+    setValues({ ...defaults });
+    setOpen(true);
+  }
+
+  function openEdit(row: Row) {
+    setEditing(row);
+    setValues({ ...row });
+    setOpen(true);
+  }
+
+  function set(name: string, value: unknown) {
+    setValues((v) => ({ ...v, [name]: value }));
+  }
+
+  function moveImage(field: string, from: number, to: number) {
+    const images = [...((values[field] as string[]) ?? [])];
+    if (to < 0 || to >= images.length) return;
+    const [image] = images.splice(from, 1);
+    if (image === undefined) return;
+    images.splice(to, 0, image);
+    set(field, images);
+  }
+
+  async function handleUpload(field: Field, files: FileList | null) {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      const urls: string[] = [];
+      for (const file of Array.from(files)) urls.push(await uploadMedia(file, bucket));
+      if (field.type === "images") set(field.name, [...(values[field.name] ?? []), ...urls]);
+      else set(field.name, urls[0]);
+      toast.success("Uploaded");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const payload: Row = {};
+    for (const f of fields) {
+      let v = values[f.name];
+      if (f.type === "number") v = v === "" || v == null ? null : Number(v);
+      if (f.type === "switch") v = Boolean(v);
+      if (f.type === "tags" && typeof v === "string")
+        v = v
+          .split(",")
+          .map((s: string) => s.trim())
+          .filter(Boolean);
+      if (v === "") v = null;
+      payload[f.name] = v ?? (f.type === "tags" || f.type === "images" ? [] : null);
+    }
+    save.mutate(
+      {
+        id: editing?.["id"] as string | undefined,
+        values: transform ? transform(payload) : payload,
+      },
+      { onSuccess: () => setOpen(false) },
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        </div>
+        {canCreate && (
+          <Button onClick={openNew} className="bg-gradient-gold text-charcoal">
+            <Plus className="mr-2 h-4 w-4" /> Add new
+          </Button>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/60">
+                {columns.map((c) => (
+                  <TableHead key={c.name} className="whitespace-nowrap">
+                    {c.label}
+                  </TableHead>
+                ))}
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading && (
+                <TableRow>
+                  <TableCell colSpan={columns.length + 1} className="py-10 text-center">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
+                  </TableCell>
+                </TableRow>
+              )}
+              {!isLoading && rows.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length + 1}
+                    className="py-10 text-center text-sm text-muted-foreground"
+                  >
+                    Nothing here yet.
+                  </TableCell>
+                </TableRow>
+              )}
+              {(rows as Row[]).map((row) => (
+                <TableRow key={row["id"] as string} className="hover:bg-accent/40">
+                  {columns.map((c) => (
+                    <TableCell key={c.name} className="max-w-xs truncate">
+                      {c.render ? c.render(row) : String(row[c.name] ?? "—")}
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      {rowActions?.(row)}
+                      <Button size="icon" variant="ghost" onClick={() => openEdit(row)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => {
+                          if (confirm("Delete this record permanently?"))
+                            remove.mutate(row["id"] as string);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? `Edit ${title}` : `New ${title}`}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+            {fields.map((f) => (
+              <div key={f.name} className={f.full ? "sm:col-span-2 space-y-2" : "space-y-2"}>
+                <Label htmlFor={f.name}>{f.label}</Label>
+                {f.type === "textarea" && (
+                  <Textarea
+                    id={f.name}
+                    rows={5}
+                    maxLength={8000}
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => set(f.name, e.target.value)}
+                    required={f.required}
+                  />
+                )}
+                {(f.type === "text" || f.type === "number") && (
+                  <Input
+                    id={f.name}
+                    type={f.type === "number" ? "number" : "text"}
+                    maxLength={f.type === "text" ? 500 : undefined}
+                    placeholder={f.placeholder}
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => set(f.name, e.target.value)}
+                    required={f.required}
+                  />
+                )}
+                {f.type === "tags" && (
+                  <Input
+                    id={f.name}
+                    placeholder="Comma separated"
+                    maxLength={1000}
+                    value={
+                      Array.isArray(values[f.name])
+                        ? (values[f.name] as string[]).join(", ")
+                        : (values[f.name] ?? "")
+                    }
+                    onChange={(e) => set(f.name, e.target.value)}
+                  />
+                )}
+                {f.type === "select" && (
+                  <Select value={values[f.name] ?? ""} onValueChange={(v) => set(f.name, v)}>
+                    <SelectTrigger id={f.name}>
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(f.options ?? []).map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {f.type === "switch" && (
+                  <div className="flex h-10 items-center">
+                    <Switch
+                      id={f.name}
+                      checked={Boolean(values[f.name])}
+                      onCheckedChange={(v) => set(f.name, v)}
+                    />
+                  </div>
+                )}
+                {(f.type === "image" || f.type === "images") && (
+                  <div className="space-y-2">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground hover:border-gold">
+                      {uploading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="h-4 w-4" />
+                      )}
+                      Upload file{f.type === "images" ? "s" : ""}
+                      <input
+                        type="file"
+                        className="hidden"
+                        multiple={f.type === "images"}
+                        onChange={(e) => handleUpload(f, e.target.files)}
+                      />
+                    </label>
+                    {f.type === "image" && values[f.name] && (
+                      <img
+                        src={values[f.name] as string}
+                        alt={f.label}
+                        className="h-20 w-32 rounded-lg object-cover"
+                      />
+                    )}
+                    {f.type === "images" && (
+                      <div className="flex flex-wrap gap-2">
+                        {((values[f.name] as string[]) ?? []).map((url, i) => (
+                          <div key={url + i} className="relative">
+                            <img src={url} alt="" className="h-16 w-24 rounded-lg object-cover" />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                set(
+                                  f.name,
+                                  ((values[f.name] as string[]) ?? []).filter((_, j) => j !== i),
+                                )
+                              }
+                              className="absolute -right-2 -top-2 rounded-full bg-destructive px-1.5 text-xs text-destructive-foreground"
+                            >
+                              x
+                            </button>
+                            <div className="absolute inset-x-1 bottom-1 flex justify-between">
+                              <button
+                                type="button"
+                                aria-label="Move image left"
+                                disabled={i === 0}
+                                onClick={() => moveImage(f.name, i, i - 1)}
+                                className="rounded-full bg-charcoal/85 p-1 text-gold disabled:opacity-30"
+                              >
+                                <ChevronLeft className="size-3" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Move image right"
+                                disabled={i === ((values[f.name] as string[]) ?? []).length - 1}
+                                onClick={() => moveImage(f.name, i, i + 1)}
+                                className="rounded-full bg-charcoal/85 p-1 text-gold disabled:opacity-30"
+                              >
+                                <ChevronRight className="size-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+            <DialogFooter className="sm:col-span-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={save.isPending}
+                className="bg-gradient-gold text-charcoal"
+              >
+                {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
