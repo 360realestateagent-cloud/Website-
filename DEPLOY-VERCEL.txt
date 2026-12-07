@@ -18,6 +18,12 @@ It is a TanStack Start + Nitro server application, not a static dist-only websit
    Do not set Output Directory to dist. Do not add a static index.html rewrite.
 6. After adding the environment variables, deploy with: npx vercel --prod
    Or redeploy from the Vercel dashboard if you imported a Git repository.
+   VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are embedded in browser
+   JavaScript at build time. Adding them after a deployment requires a NEW build.
+   Find the project URL and publishable/anon public key in Supabase Project
+   Settings > API (or API Keys). Do not use a secret or service_role key here.
+   Missing public configuration now stops the build with a clear error instead
+   of publishing a website whose database requests fail in the browser.
 7. In Supabase > Authentication > URL Configuration, set Site URL to your live
    https://YOUR-SITE.vercel.app address and add the required auth redirect URLs.
 8. Admin login: https://YOUR-SITE.vercel.app/admin/login
