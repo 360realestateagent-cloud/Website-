@@ -79,7 +79,7 @@ export async function fetchProperties(type: ListingType, filters: PropertyFilter
     .from("properties")
     .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)", { count: "exact" })
     .eq("listing_type", type)
-    .in("status", ["approved", "published"]);
+    .eq("status", "approved");
   if (filters.keyword)
     q = q.or(
       `title.ilike.%${filters.keyword}%,description.ilike.%${filters.keyword}%,city.ilike.%${filters.keyword}%`,

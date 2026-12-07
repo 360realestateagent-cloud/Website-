@@ -15,7 +15,7 @@ export function FeaturedProperties() {
       const { data, error } = await db
         .from("properties")
         .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)")
-        .in("status", ["approved", "published"])
+        .eq("status", "approved")
         .eq("featured", true)
         .order("created_at", { ascending: false })
         .limit(8);
