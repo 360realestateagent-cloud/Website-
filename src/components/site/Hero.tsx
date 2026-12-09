@@ -127,7 +127,7 @@ export function Hero() {
               ease: [0.22, 1, 0.36, 1],
             }}
             onSubmit={submitMobileSearch}
-            className="mobile-hero-search mt-5 flex h-14 w-full max-w-[400px] items-center rounded-xl border border-white/30 bg-white/[0.94] px-4 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.8)] transition-all duration-300 focus-within:border-gold focus-within:shadow-[0_16px_40px_-14px_rgba(212,175,55,0.45)]"
+            className="mobile-hero-search mt-5 flex h-14 w-full max-w-[400px] items-center rounded-xl border border-white/30 bg-white/[0.94] px-4 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.8)] transition-all duration-300 focus-within:border-gold focus-within:shadow-[0_16px_40px_-14px_color-mix(in_srgb,var(--gold)_45%,transparent)]"
           >
             <label htmlFor="mobile-hero-search" className="sr-only">
               Search properties

@@ -23,6 +23,7 @@
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
+  --color-gold-light: var(--gold-soft);
   --color-gold-deep: var(--gold-deep);
   --color-charcoal: var(--charcoal);
   --color-charcoal-foreground: var(--charcoal-foreground);
@@ -78,51 +79,51 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.198 0.005 285);
 
-  /* Luxury gold #D4AF37 */
-  --gold: oklch(0.771 0.121 88.2);
-  --gold-soft: oklch(0.856 0.093 91);
-  --gold-deep: oklch(0.66 0.115 79);
+  /* Yellow sampled from the 360 Real Estate logo. */
+  --gold: #ffcd00;
+  --gold-soft: #ffe47a;
+  --gold-deep: #d8a800;
   --charcoal: oklch(0.19 0 0);
   --charcoal-foreground: oklch(0.98 0 0);
 
-  --primary: oklch(0.771 0.121 88.2);
+  --primary: var(--gold);
   --primary-foreground: oklch(0.17 0 0);
   --secondary: oklch(0.19 0 0);
   --secondary-foreground: oklch(0.98 0 0);
   --muted: oklch(0.973 0.003 247.9);
   --muted-foreground: oklch(0.51 0.014 264);
-  --accent: oklch(0.96 0.025 90);
+  --accent: color-mix(in srgb, var(--gold) 12%, white);
   --accent-foreground: oklch(0.3 0.05 80);
   --destructive: oklch(0.577 0.222 27.3);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.594 0.156 148);
   --border: oklch(0.918 0.005 258);
   --input: oklch(0.918 0.005 258);
-  --ring: oklch(0.771 0.121 88.2);
-  --chart-1: oklch(0.771 0.121 88.2);
+  --ring: var(--gold);
+  --chart-1: var(--gold);
   --chart-2: oklch(0.19 0 0);
-  --chart-3: oklch(0.66 0.115 79);
+  --chart-3: var(--gold-deep);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.19 0 0);
   --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.771 0.121 88.2);
+  --sidebar-primary: var(--gold);
   --sidebar-primary-foreground: oklch(0.17 0 0);
   --sidebar-accent: oklch(0.26 0 0);
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(0.3 0 0);
-  --sidebar-ring: oklch(0.771 0.121 88.2);
+  --sidebar-ring: var(--gold);
 
   --surface-alt: oklch(0.981 0.002 247.9);
   --gradient-gold: linear-gradient(
     135deg,
-    oklch(0.66 0.115 79),
-    oklch(0.856 0.093 91) 55%,
-    oklch(0.72 0.12 85)
+    var(--gold-deep),
+    var(--gold-soft) 55%,
+    var(--gold)
   );
   --gradient-dark: linear-gradient(160deg, oklch(0.19 0 0), oklch(0.12 0 0));
   --shadow-luxe: 0 24px 60px -24px oklch(0.19 0 0 / 0.35);
-  --shadow-gold: 0 16px 40px -16px oklch(0.771 0.121 88.2 / 0.55);
+  --shadow-gold: 0 16px 40px -16px color-mix(in srgb, var(--gold) 55%, transparent);
   --transition-luxe: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -214,13 +215,13 @@
 @utility glass-card {
   background: rgba(255, 255, 255, 0.93);
   backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
 }
 
 @utility glass-dark {
   background: rgba(24, 24, 24, 0.55);
   backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
 }
 
 .hero-glass-overlay {
@@ -230,7 +231,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  background: radial-gradient(circle at 25% 42%, rgba(212, 175, 55, 0.08), transparent 28%);
+  background: radial-gradient(circle at 25% 42%, color-mix(in srgb, var(--gold) 8%, transparent), transparent 28%);
 }
 
 .hero-section {
@@ -248,7 +249,7 @@
 
 .hero-search-panel {
   background: rgba(255, 252, 244, 0.94);
-  border: 1px solid rgba(212, 175, 55, 0.42);
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
   box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.75) inset;
 }
 
@@ -337,7 +338,7 @@
   width: min(10rem, 44vw);
   height: 2px;
   overflow: hidden;
-  background: rgba(212, 175, 55, 0.3);
+  background: color-mix(in srgb, var(--gold) 30%, transparent);
 }
 
 .initial-loader__progress {
@@ -345,7 +346,7 @@
   width: 45%;
   height: 100%;
   background: var(--gradient-gold);
-  box-shadow: 0 0 14px rgba(212, 175, 55, 0.55);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 55.00000000000001%, transparent);
   animation: loader-progress 1.15s var(--transition-luxe) infinite;
 }
 

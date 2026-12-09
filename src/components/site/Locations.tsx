@@ -1,37 +1,7 @@
-import { MapPin } from "lucide-react";
+import { MapPin, UserRound } from "lucide-react";
 import { Reveal, SectionHeading } from "@/components/site/Reveal";
 import { locations } from "@/data/site";
-import agent1Image from "@/assets/agents/agent-1-grey-suit.png";
-import profMenakaImage from "@/assets/agents/prof-menaka-kodisinghe.jpeg";
-import agent3Image from "@/assets/agents/agent-3-white-shirt.png";
-import salaniImage from "@/assets/agents/salani-gunasinha.png";
-
-const staticAgents = [
-  {
-    name: "Nuwan Gunasekaa",
-    position: "Managing Director/CEO",
-    image: agent1Image,
-    imagePosition: "object-top",
-  },
-  {
-    name: "Prof. Menaka Kodisinghe",
-    position: "Consultant",
-    image: profMenakaImage,
-    imagePosition: "object-top",
-  },
-  {
-    name: "Salani Gunasinha",
-    position: "Customer Care Executive",
-    image: agent3Image,
-    imagePosition: "object-top",
-  },
-  {
-    name: "Salani Gunasinha",
-    position: "Customer Care Executive",
-    image: salaniImage,
-    imagePosition: "object-top",
-  },
-];
+import { usePublicAgents } from "@/lib/agents";
 
 export function Locations() {
   return (
@@ -74,6 +44,10 @@ export function Locations() {
 }
 
 export function Agents() {
+  const { data: agents = [] } = usePublicAgents();
+
+  if (agents.length === 0) return null;
+
   return (
     <section className="section-pad surface-alt">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -83,22 +57,28 @@ export function Agents() {
           subtitle="Professional property guidance backed by local market experience."
         />
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {staticAgents.map((agent, index) => (
-            <Reveal key={`${agent.name}-${agent.image}`} delay={index * 0.08} className="h-full">
+          {agents.map((agent, index) => (
+            <Reveal key={agent.id} delay={(index % 4) * 0.08} className="h-full">
               <article className="group h-full overflow-hidden rounded-3xl border border-gold/35 bg-card text-center shadow-sm transition-all duration-500 ease-out hover:-translate-y-2 hover:border-gold hover:shadow-gold motion-reduce:transform-none motion-reduce:transition-none">
-                <div className="aspect-4/5 overflow-hidden bg-charcoal">
-                  <img
-                    src={agent.image}
-                    alt={`${agent.name}, ${agent.position}`}
-                    loading="lazy"
-                    width={800}
-                    height={1000}
-                    className={`size-full object-cover ${agent.imagePosition} transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none`}
-                  />
+                <div className="grid aspect-4/5 place-items-center overflow-hidden bg-charcoal">
+                  {agent.photo_url ? (
+                    <img
+                      src={agent.photo_url}
+                      alt={agent.name}
+                      loading="lazy"
+                      width={800}
+                      height={1000}
+                      className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                  ) : (
+                    <UserRound aria-hidden="true" className="size-16 text-gold" />
+                  )}
                 </div>
                 <div className="border-t border-gold/25 bg-charcoal px-5 py-6">
                   <h3 className="text-lg font-semibold text-white">{agent.name}</h3>
-                  <p className="mt-1.5 text-sm text-gold">{agent.position}</p>
+                  {agent.role_title && (
+                    <p className="mt-1.5 text-sm text-gold">{agent.role_title}</p>
+                  )}
                 </div>
               </article>
             </Reveal>

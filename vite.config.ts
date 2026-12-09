@@ -19,11 +19,11 @@ export default defineConfig({
             `Missing ${missing.join(", ")}. Add your Supabase project URL and public publishable/anon key in Vercel > Settings > Environment Variables for this deployment environment, then redeploy. See .env.example.`,
           );
         }
-        const url = new URL(config.env.VITE_SUPABASE_URL);
+        const url = new URL(config.env["VITE_SUPABASE_URL"]);
         if (!["https:", "http:"].includes(url.protocol)) {
           throw new Error("VITE_SUPABASE_URL must be an HTTP or HTTPS Supabase project URL.");
         }
-        if (config.env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith("sb_secret_")) {
+        if (config.env["VITE_SUPABASE_PUBLISHABLE_KEY"].startsWith("sb_secret_")) {
           throw new Error("VITE_SUPABASE_PUBLISHABLE_KEY must be a public publishable/anon key, not a secret key.");
         }
       },

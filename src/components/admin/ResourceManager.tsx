@@ -63,6 +63,7 @@ interface Props {
   transform?: (values: Row) => Row;
   order?: string;
   bucket?: string;
+  emptyState?: ReactNode;
 }
 
 export function ResourceManager({
@@ -77,8 +78,11 @@ export function ResourceManager({
   order,
   transform,
   bucket = "media",
+  emptyState = "Nothing here yet.",
 }: Props) {
-  const { data: rows = [], isLoading } = useRows(table, { order: order ?? "created_at" });
+  const { data: rows = [], isLoading, isError, refetch } = useRows(table, {
+    order: order ?? "created_at",
+  });
   const save = useSaveRow(table);
   const remove = useDeleteRow(table);
   const [open, setOpen] = useState(false);
@@ -192,7 +196,16 @@ export function ResourceManager({
                     colSpan={columns.length + 1}
                     className="py-10 text-center text-sm text-muted-foreground"
                   >
-                    Nothing here yet.
+                  {isError ? (
+                    <div className="space-y-3">
+                      <p>Could not load {title.toLowerCase()}.</p>
+                      <Button variant="outline" onClick={() => void refetch()}>
+                        Retry
+                      </Button>
+                    </div>
+                  ) : (
+                    emptyState
+                  )}
                   </TableCell>
                 </TableRow>
               )}

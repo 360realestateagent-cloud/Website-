@@ -59,6 +59,7 @@ export type PropertyFilters = {
   page?: number;
 };
 export const PAGE_SIZE = 12;
+const PUBLIC_PROPERTY_STATUS = "approved";
 const db = supabase as any;
 
 export function propertyImage(p: Property) {
@@ -79,7 +80,7 @@ export async function fetchProperties(type: ListingType, filters: PropertyFilter
     .from("properties")
     .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)", { count: "exact" })
     .eq("listing_type", type)
-    .eq("status", "approved");
+    .eq("status", PUBLIC_PROPERTY_STATUS);
   if (filters.keyword)
     q = q.or(
       `title.ilike.%${filters.keyword}%,description.ilike.%${filters.keyword}%,city.ilike.%${filters.keyword}%`,
@@ -110,5 +111,24 @@ export function useProperties(type: ListingType, filters: PropertyFilters = {}) 
   return useQuery({
     queryKey: ["properties", type, filters],
     queryFn: () => fetchProperties(type, filters),
+  });
+}
+
+export function usePropertyCategories() {
+  return useQuery({
+    queryKey: ["properties", "categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id, name, slug, icon, properties(count)")
+        .eq("properties.status", PUBLIC_PROPERTY_STATUS)
+        .order("sort_order")
+        .order("name");
+      if (error) throw error;
+      return data.map(({ properties, ...category }) => ({
+        ...category,
+        count: properties[0]?.count ?? 0,
+      }));
+    },
   });
 }

@@ -52,6 +52,7 @@ export type Database = {
           photo_url: string | null;
           rating: number | null;
           role_title: string | null;
+          sort_order: number;
           updated_at: string;
           user_id: string | null;
           whatsapp: string | null;
@@ -72,6 +73,7 @@ export type Database = {
           photo_url?: string | null;
           rating?: number | null;
           role_title?: string | null;
+          sort_order?: number;
           updated_at?: string;
           user_id?: string | null;
           whatsapp?: string | null;
@@ -92,6 +94,7 @@ export type Database = {
           photo_url?: string | null;
           rating?: number | null;
           role_title?: string | null;
+          sort_order?: number;
           updated_at?: string;
           user_id?: string | null;
           whatsapp?: string | null;

@@ -66,7 +66,7 @@ function useStats() {
   });
 }
 
-const GOLD = "oklch(0.771 0.121 88.2)";
+const GOLD = "var(--gold)";
 const DARK = "oklch(0.28 0 0)";
 
 function Dashboard() {

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { publicAgentsQueryKey } from "@/lib/agents";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Admin screens are schema-driven, so queries are built dynamically.
@@ -93,6 +94,7 @@ export function useSaveRow(table: TableName) {
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["homepage-featured-properties"] });
+      if (table === "agents") qc.invalidateQueries({ queryKey: publicAgentsQueryKey });
       toast.success("Saved");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -111,6 +113,7 @@ export function useDeleteRow(table: TableName) {
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["homepage-featured-properties"] });
+      if (table === "agents") qc.invalidateQueries({ queryKey: publicAgentsQueryKey });
       toast.success("Deleted");
     },
     onError: (e: Error) => toast.error(e.message),
