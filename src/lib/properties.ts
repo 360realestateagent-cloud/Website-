@@ -132,3 +132,24 @@ export function usePropertyCategories() {
     },
   });
 }
+
+export function useLocationListingCounts(locationNames: readonly string[]) {
+  return useQuery({
+    queryKey: ["properties", "location-counts", locationNames],
+    queryFn: async () =>
+      Object.fromEntries(
+        await Promise.all(
+          locationNames.map(async (name) => {
+            const { count, error } = await supabase
+              .from("properties")
+              .select("id", { count: "exact", head: true })
+              .eq("status", PUBLIC_PROPERTY_STATUS)
+              .or(`city.ilike.${name},district.ilike.${name}`);
+            if (error) throw error;
+            return [name, count ?? 0] as const;
+          }),
+        ),
+      ),
+    refetchInterval: 30_000,
+  });
+}

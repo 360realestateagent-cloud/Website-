@@ -2,8 +2,13 @@ import { MapPin, UserRound } from "lucide-react";
 import { Reveal, SectionHeading } from "@/components/site/Reveal";
 import { locations } from "@/data/site";
 import { usePublicAgents } from "@/lib/agents";
+import { useLocationListingCounts } from "@/lib/properties";
+
+const locationNames = locations.map(({ name }) => name);
 
 export function Locations() {
+  const { data: listingCounts, isError } = useLocationListingCounts(locationNames);
+
   return (
     <section className="section-pad bg-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -13,30 +18,39 @@ export function Locations() {
           subtitle="Colombo, Galle, Kandy, Ja-Ela, Negombo, Matara and Kurunegala — our strongest markets."
         />
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {locations.map((location, index) => (
-            <Reveal key={location.name} delay={index * 0.08}>
-              <a
-                href="#"
-                className="card-lift group relative block aspect-3/4 overflow-hidden rounded-3xl"
-              >
-                <img
-                  src={location.image}
-                  alt={`${location.name} property market`}
-                  loading="lazy"
-                  width={900}
-                  height={1200}
-                  className="size-full object-cover transition-transform duration-[900ms] group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/25 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-5">
-                  <p className="flex items-center gap-1.5 text-lg font-bold text-charcoal-foreground">
-                    <MapPin className="size-4 text-gold" /> {location.name}
-                  </p>
-                  <p className="text-xs text-gold">{location.count}</p>
-                </div>
-              </a>
-            </Reveal>
-          ))}
+          {locations.map((location, index) => {
+            const count = listingCounts?.[location.name];
+            return (
+              <Reveal key={location.name} delay={index * 0.08}>
+                <a
+                  href="#"
+                  className="card-lift group relative block aspect-3/4 overflow-hidden rounded-3xl"
+                >
+                  <img
+                    src={location.image}
+                    alt={`${location.name} property market`}
+                    loading="lazy"
+                    width={900}
+                    height={1200}
+                    className="size-full object-cover transition-transform duration-[900ms] group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/25 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5">
+                    <p className="flex items-center gap-1.5 text-lg font-bold text-charcoal-foreground">
+                      <MapPin className="size-4 text-gold" /> {location.name}
+                    </p>
+                    <p className="text-xs text-gold">
+                      {count === undefined
+                        ? isError
+                          ? "Listing count unavailable"
+                          : "Loading listings…"
+                        : `${count} ${count === 1 ? "listing" : "listings"}`}
+                    </p>
+                  </div>
+                </a>
+              </Reveal>
+            );
+          })}
         </div>
       </div>
     </section>

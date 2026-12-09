@@ -100,10 +100,10 @@ export const properties = [
 ];
 
 export const locations = [
-  { name: "Colombo", count: "412 listings", image: cityColombo },
-  { name: "Galle", count: "184 listings", image: cityGalle },
-  { name: "Kandy", count: "156 listings", image: cityKandy },
-  { name: "Negombo", count: "128 listings", image: cityNegombo },
+  { name: "Colombo", image: cityColombo },
+  { name: "Galle", image: cityGalle },
+  { name: "Kandy", image: cityKandy },
+  { name: "Negombo", image: cityNegombo },
 ];
 
 export const testimonials = [
