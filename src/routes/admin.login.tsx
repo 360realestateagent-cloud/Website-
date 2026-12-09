@@ -32,18 +32,31 @@ function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [signInError, setSignInError] = useState("");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSignInError("");
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        if (error.code === "email_not_confirmed") {
+          setSignInError("This email address still needs to be confirmed by your administrator.");
+        } else if (error.code === "invalid_credentials") {
+          setSignInError("Email or password is incorrect. Check your details or contact your administrator.");
+        } else {
+          setSignInError(error.message);
+        }
+        return;
+      }
       if (!data.session) throw new Error("Sign in failed: no session returned");
-      navigate({ to: "/admin/dashboard" });
+      await navigate({ to: "/admin/dashboard" });
     } catch (err) {
-      console.error("[admin-login] sign-in failed:", err);
-      toast.error(err instanceof Error ? err.message : "Sign in failed");
+      setSignInError(err instanceof Error ? err.message : "Sign in failed");
     } finally {
       setLoading(false);
     }
@@ -106,6 +119,11 @@ function AdminLoginPage() {
               className="border-gold/20 bg-charcoal/40 text-charcoal-foreground"
             />
           </div>
+          {signInError && (
+            <p role="alert" className="rounded-lg bg-red-950/60 px-3 py-2 text-sm text-red-200">
+              {signInError}
+            </p>
+          )}
           <Button
             type="submit"
             disabled={loading}
