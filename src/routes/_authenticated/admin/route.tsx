@@ -163,10 +163,7 @@ function AdminLayout() {
               </Link>
             ))}
           </div>
-          <p className="hidden text-sm text-muted-foreground md:block">
-            Manage every part of your website — no coding needed.
-          </p>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="md:ml-auto">
             <Link to="/">View website</Link>
           </Button>
         </header>
