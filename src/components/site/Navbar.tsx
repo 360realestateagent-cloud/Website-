@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Link } from "@tanstack/react-router";
 import { Bell, ChevronDown, Heart, Menu, MessageCircle, Phone, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
@@ -123,12 +124,13 @@ export function Navbar() {
             ))}
           </ul>
           <div className="flex items-center gap-1 border-l border-gold/25 pl-4">
-            <button
-              aria-label="Wishlist"
+            <Link
+              to="/favorites"
+              aria-label="Favorites"
               className="rounded-full p-2 text-gold transition-colors hover:bg-gold/10"
             >
               <Heart className="size-[18px]" />
-            </button>
+            </Link>
             <button
               aria-label="Notifications"
               className="rounded-full p-2 text-gold transition-colors hover:bg-gold/10"
@@ -152,13 +154,18 @@ export function Navbar() {
           </div>
         </div>
 
-        <button
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-          className="justify-self-end rounded-full p-2 text-gold xl:hidden"
-        >
-          {open ? <X className="size-6" /> : <Menu className="size-6" />}
-        </button>
+        <div className="flex items-center gap-1 justify-self-end xl:hidden">
+          <Link to="/favorites" aria-label="Favorites" className="rounded-full p-2 text-gold">
+            <Heart className="size-6" />
+          </Link>
+          <button
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-full p-2 text-gold"
+          >
+            {open ? <X className="size-6" /> : <Menu className="size-6" />}
+          </button>
+        </div>
       </nav>
 
       <AnimatePresence>

@@ -1,10 +1,26 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Bath, BedDouble, Building2, Heart, MapPin, Maximize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type Property, propertyArea, propertyImage, propertyPrice } from "@/lib/properties";
+import { toggleFavorite, useFavoriteIds } from "@/lib/favorites";
+import { cn } from "@/lib/utils";
 
 export function PropertyCard({ property, index = 0 }: { property: Property; index?: number }) {
+  const favoriteIds = useFavoriteIds();
+  const isFavorite = favoriteIds?.includes(property.id) ?? false;
+  const [favoriteError, setFavoriteError] = useState(false);
+
+  function handleFavorite() {
+    try {
+      toggleFavorite(property.id);
+      setFavoriteError(false);
+    } catch {
+      setFavoriteError(true);
+    }
+  }
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 18 }}
@@ -37,11 +53,26 @@ export function PropertyCard({ property, index = 0 }: { property: Property; inde
             </span>
           </div>
           <button
-            aria-label={`Save ${property.title}`}
-            className="grid size-9 place-items-center rounded-full bg-white/90 text-charcoal transition-colors hover:text-gold"
+            type="button"
+            aria-label={`Favorite: ${property.title}`}
+            aria-pressed={isFavorite}
+            disabled={favoriteIds === null}
+            onClick={handleFavorite}
+            className={cn(
+              "grid size-9 place-items-center rounded-full bg-white/90 transition-colors hover:text-rose-600",
+              isFavorite ? "text-rose-600" : "text-charcoal",
+            )}
           >
-            <Heart className="size-4" />
+            <Heart aria-hidden="true" className={cn("size-4", isFavorite && "fill-current")} />
           </button>
+          {favoriteError && (
+            <p
+              role="alert"
+              className="absolute right-3 top-14 rounded-md bg-white p-2 text-xs text-charcoal"
+            >
+              This browser could not update your favorites.
+            </p>
+          )}
         </div>
       </div>
       <div className="space-y-3 p-5">
