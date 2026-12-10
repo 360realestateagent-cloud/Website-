@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Reveal, SectionHeading } from "@/components/site/Reveal";
 import { PropertyCard } from "@/components/properties/PropertyCard";
-import type { Property } from "@/lib/properties";
+import { ACTIVE_PROPERTY_STATUSES, type Property } from "@/lib/properties";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- relation shape includes pending marketplace columns */
 
@@ -15,7 +15,7 @@ export function FeaturedProperties() {
       const { data, error } = await db
         .from("properties")
         .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)")
-        .eq("status", "approved")
+        .in("status", ACTIVE_PROPERTY_STATUSES)
         .eq("featured", true)
         .order("created_at", { ascending: false })
         .limit(8);

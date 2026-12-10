@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ResourceManager, type Row } from "@/components/admin/ResourceManager";
 import { useRows } from "@/lib/admin";
+import { ACTIVE_PROPERTY_STATUSES } from "@/lib/properties";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/admin/properties")({
@@ -63,8 +64,12 @@ function PropertiesPage() {
           label: "Status",
           render: (r: Row) => (
             <Badge
-              className={r["status"] === "approved" ? "bg-gradient-gold text-charcoal" : ""}
-              variant={r["status"] === "approved" ? "default" : "outline"}
+              className={
+                ACTIVE_PROPERTY_STATUSES.includes(r["status"])
+                  ? "bg-gradient-gold text-charcoal"
+                  : ""
+              }
+              variant={ACTIVE_PROPERTY_STATUSES.includes(r["status"]) ? "default" : "outline"}
             >
               {r["status"]}
             </Badge>
@@ -74,7 +79,7 @@ function PropertiesPage() {
       ]}
       defaults={{
         listing_type: "sale",
-        status: "pending",
+        status: "published",
         featured: false,
         verified: false,
         images: [],
@@ -119,7 +124,7 @@ function PropertiesPage() {
           type: "text",
           placeholder: "House, Villa, Land…",
         },
-        { name: "price", label: "Price (Rs.)", type: "number" },
+        { name: "price", label: "Price (Rs.)", type: "number", step: 0.01 },
         { name: "currency", label: "Currency", type: "text", placeholder: "LKR" },
         {
           name: "price_label",
@@ -133,10 +138,10 @@ function PropertiesPage() {
         { name: "bedrooms", label: "Bedrooms", type: "number" },
         { name: "bathrooms", label: "Bathrooms", type: "number" },
         { name: "parking", label: "Parking", type: "number" },
-        { name: "area", label: "Area", type: "number" },
+        { name: "area", label: "Area", type: "number", step: "any" },
         { name: "area_unit", label: "Area unit", type: "text", placeholder: "sq ft" },
-        { name: "latitude", label: "Latitude", type: "number" },
-        { name: "longitude", label: "Longitude", type: "number" },
+        { name: "latitude", label: "Latitude", type: "number", step: "any" },
+        { name: "longitude", label: "Longitude", type: "number", step: "any" },
         { name: "furnished", label: "Furnished", type: "switch" },
         { name: "rent_period", label: "Rent period", type: "text", placeholder: "month" },
         { name: "land_size", label: "Land size", type: "text" },
@@ -162,7 +167,10 @@ function PropertiesPage() {
       ]}
       transform={(values) => ({
         ...values,
-        slug: values["slug"] || slugify(String(values["title"] ?? "")),
+        slug: values["slug"] || slugify(String(values["title"] ?? "")) || null,
+        price: values["price"] ?? 0,
+        currency: values["currency"] ?? "LKR",
+        area_unit: values["area_unit"] ?? "sq ft",
       })}
     />
   );

@@ -426,7 +426,7 @@ export type Database = {
           price_label: string | null;
           property_type: string | null;
           slug: string | null;
-          status: Database["public"]["Enums"]["property_status"];
+          status: string;
           title: string;
           tour_360_url: string | null;
           updated_at: string;
@@ -459,7 +459,7 @@ export type Database = {
           price_label?: string | null;
           property_type?: string | null;
           slug?: string | null;
-          status?: Database["public"]["Enums"]["property_status"];
+          status?: string;
           title: string;
           tour_360_url?: string | null;
           updated_at?: string;
@@ -492,7 +492,7 @@ export type Database = {
           price_label?: string | null;
           property_type?: string | null;
           slug?: string | null;
-          status?: Database["public"]["Enums"]["property_status"];
+          status?: string;
           title?: string;
           tour_360_url?: string | null;
           updated_at?: string;

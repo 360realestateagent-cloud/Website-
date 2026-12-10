@@ -38,6 +38,7 @@ export interface Field {
   label: string;
   type: FieldType;
   options?: { label: string; value: string }[];
+  step?: number | "any";
   required?: boolean;
   full?: boolean;
   placeholder?: string;
@@ -50,6 +51,22 @@ export interface Column {
 }
 
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function GalleryThumbnail({ url, index }: { url: string; index: number }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <div className="flex h-16 w-24 items-start justify-center rounded-lg bg-muted px-1 pt-1 text-center text-xs text-muted-foreground">
+      Image unavailable
+    </div>
+  ) : (
+    <img
+      src={url}
+      alt={`Gallery photo ${index + 1}`}
+      className="h-16 w-24 rounded-lg object-cover"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 interface Props {
   table: TableName;
@@ -80,7 +97,12 @@ export function ResourceManager({
   bucket = "media",
   emptyState = "Nothing here yet.",
 }: Props) {
-  const { data: rows = [], isLoading, isError, refetch } = useRows(table, {
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useRows(table, {
     order: order ?? "created_at",
   });
   const save = useSaveRow(table);
@@ -89,14 +111,17 @@ export function ResourceManager({
   const [editing, setEditing] = useState<Row | null>(null);
   const [values, setValues] = useState<Row>(defaults);
   const [uploading, setUploading] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   function openNew() {
+    setSaveError(null);
     setEditing(null);
     setValues({ ...defaults });
     setOpen(true);
   }
 
   function openEdit(row: Row) {
+    setSaveError(null);
     setEditing(row);
     setValues({ ...row });
     setOpen(true);
@@ -116,13 +141,16 @@ export function ResourceManager({
   }
 
   async function handleUpload(field: Field, files: FileList | null) {
-    if (!files?.length) return;
+    if (!files?.length || uploading || save.isPending) return;
     setUploading(true);
     try {
-      const urls: string[] = [];
-      for (const file of Array.from(files)) urls.push(await uploadMedia(file, bucket));
-      if (field.type === "images") set(field.name, [...(values[field.name] ?? []), ...urls]);
-      else set(field.name, urls[0]);
+      for (const file of Array.from(files)) {
+        const url = await uploadMedia(file, bucket);
+        setValues((current) => ({
+          ...current,
+          [field.name]: field.type === "images" ? [...(current[field.name] ?? []), url] : url,
+        }));
+      }
       toast.success("Uploaded");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
@@ -131,8 +159,19 @@ export function ResourceManager({
     }
   }
 
-  function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (uploading || save.isPending) return;
+    setSaveError(null);
+    const invalid = e.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      "input:invalid, textarea:invalid",
+    );
+    if (invalid) {
+      const label = fields.find((field) => field.name === invalid.id)?.label;
+      setSaveError(label ? `${label} — ${invalid.validationMessage}` : invalid.validationMessage);
+      invalid.reportValidity();
+      return;
+    }
     const payload: Row = {};
     for (const f of fields) {
       let v = values[f.name];
@@ -151,7 +190,10 @@ export function ResourceManager({
         id: editing?.["id"] as string | undefined,
         values: transform ? transform(payload) : payload,
       },
-      { onSuccess: () => setOpen(false) },
+      {
+        onSuccess: () => setOpen(false),
+        onError: (error) => setSaveError(error.message || "Could not save. Please try again."),
+      },
     );
   }
 
@@ -196,16 +238,16 @@ export function ResourceManager({
                     colSpan={columns.length + 1}
                     className="py-10 text-center text-sm text-muted-foreground"
                   >
-                  {isError ? (
-                    <div className="space-y-3">
-                      <p>Could not load {title.toLowerCase()}.</p>
-                      <Button variant="outline" onClick={() => void refetch()}>
-                        Retry
-                      </Button>
-                    </div>
-                  ) : (
-                    emptyState
-                  )}
+                    {isError ? (
+                      <div className="space-y-3">
+                        <p>Could not load {title.toLowerCase()}.</p>
+                        <Button variant="outline" onClick={() => void refetch()}>
+                          Retry
+                        </Button>
+                      </div>
+                    ) : (
+                      emptyState
+                    )}
                   </TableCell>
                 </TableRow>
               )}
@@ -241,12 +283,12 @@ export function ResourceManager({
         </div>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => !uploading && !save.isPending && setOpen(next)}>
         <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${title}` : `New ${title}`}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
             {fields.map((f) => (
               <div key={f.name} className={f.full ? "sm:col-span-2 space-y-2" : "space-y-2"}>
                 <Label htmlFor={f.name}>{f.label}</Label>
@@ -264,6 +306,7 @@ export function ResourceManager({
                   <Input
                     id={f.name}
                     type={f.type === "number" ? "number" : "text"}
+                    step={f.step}
                     maxLength={f.type === "text" ? 500 : undefined}
                     placeholder={f.placeholder}
                     value={values[f.name] ?? ""}
@@ -315,12 +358,21 @@ export function ResourceManager({
                       ) : (
                         <Upload className="h-4 w-4" />
                       )}
-                      Upload file{f.type === "images" ? "s" : ""}
+                      {uploading
+                        ? "Uploading…"
+                        : f.type === "images"
+                          ? "Upload files"
+                          : "Upload file"}
                       <input
                         type="file"
+                        accept="image/*"
+                        disabled={uploading || save.isPending}
                         className="hidden"
                         multiple={f.type === "images"}
-                        onChange={(e) => handleUpload(f, e.target.files)}
+                        onChange={(e) => {
+                          void handleUpload(f, e.currentTarget.files);
+                          e.currentTarget.value = "";
+                        }}
                       />
                     </label>
                     {f.type === "image" && values[f.name] && (
@@ -334,9 +386,10 @@ export function ResourceManager({
                       <div className="flex flex-wrap gap-2">
                         {((values[f.name] as string[]) ?? []).map((url, i) => (
                           <div key={url + i} className="relative">
-                            <img src={url} alt="" className="h-16 w-24 rounded-lg object-cover" />
+                            <GalleryThumbnail url={url} index={i} />
                             <button
                               type="button"
+                              aria-label="Remove image"
                               onClick={() =>
                                 set(
                                   f.name,
@@ -375,13 +428,26 @@ export function ResourceManager({
                 )}
               </div>
             ))}
+            {saveError && (
+              <p
+                role="alert"
+                className="rounded-md bg-destructive/10 p-3 text-sm text-destructive sm:col-span-2"
+              >
+                {saveError}
+              </p>
+            )}
             <DialogFooter className="sm:col-span-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={uploading || save.isPending}
+                onClick={() => setOpen(false)}
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                disabled={save.isPending}
+                disabled={uploading || save.isPending}
                 className="bg-gradient-gold text-charcoal"
               >
                 {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

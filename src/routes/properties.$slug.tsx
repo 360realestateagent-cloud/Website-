@@ -7,7 +7,12 @@ import { Navbar } from "@/components/site/Navbar";
 import { Footer, FloatingActions } from "@/components/site/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { type Property, propertyArea, propertyPrice } from "@/lib/properties";
+import {
+  ACTIVE_PROPERTY_STATUSES,
+  type Property,
+  propertyArea,
+  propertyPrice,
+} from "@/lib/properties";
 import { useSiteSettings, waLink, telLink } from "@/lib/settings";
 import { PropertyCard } from "@/components/properties/PropertyCard";
 import { toast } from "sonner";
@@ -23,12 +28,14 @@ function PropertyDetails() {
   const query = useQuery({
     queryKey: ["property", slug],
     queryFn: async () => {
-      const { data, error } = await db
+      const property = db
         .from("properties")
         .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)")
-        .or(`slug.eq.${slug},id.eq.${slug}`)
-        .in("status", ["approved", "published", "sold", "rented"])
-        .maybeSingle();
+        .in("status", [...ACTIVE_PROPERTY_STATUSES, "sold", "rented"]);
+      const isId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(slug);
+      const { data, error } = await (
+        isId ? property.or(`slug.eq.${slug},id.eq.${slug}`) : property.eq("slug", slug)
+      ).maybeSingle();
       if (error) throw error;
       return data as Property | null;
     },
@@ -42,7 +49,7 @@ function PropertyDetails() {
         .from("properties")
         .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)")
         .eq("listing_type", p.listing_type)
-        .in("status", ["approved", "published"])
+        .in("status", ACTIVE_PROPERTY_STATUSES)
         .neq("id", p.id)
         .limit(4);
       if (error) throw error;
@@ -97,7 +104,7 @@ function PropertyDetails() {
         <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
           <div className="grid gap-3 lg:grid-cols-3">
             {p.images?.length ? (
-              p.images.slice(0, 5).map((src, i) => (
+              p.images.map((src, i) => (
                 <div
                   key={src}
                   className={`overflow-hidden rounded-2xl bg-muted ${i === 0 ? "lg:col-span-2 lg:row-span-2" : ""}`}

@@ -59,7 +59,7 @@ export type PropertyFilters = {
   page?: number;
 };
 export const PAGE_SIZE = 12;
-const PUBLIC_PROPERTY_STATUS = "approved";
+export const ACTIVE_PROPERTY_STATUSES = ["approved", "published"];
 const db = supabase as any;
 
 export function propertyImage(p: Property) {
@@ -80,7 +80,7 @@ export async function fetchProperties(type: ListingType, filters: PropertyFilter
     .from("properties")
     .select("*, agents(id,name,photo_url,phone,whatsapp,email,role_title,bio)", { count: "exact" })
     .eq("listing_type", type)
-    .eq("status", PUBLIC_PROPERTY_STATUS);
+    .in("status", ACTIVE_PROPERTY_STATUSES);
   if (filters.keyword)
     q = q.or(
       `title.ilike.%${filters.keyword}%,description.ilike.%${filters.keyword}%,city.ilike.%${filters.keyword}%`,
@@ -121,7 +121,7 @@ export function usePropertyCategories() {
       const { data, error } = await supabase
         .from("categories")
         .select("id, name, slug, icon, properties(count)")
-        .eq("properties.status", PUBLIC_PROPERTY_STATUS)
+        .in("properties.status", ACTIVE_PROPERTY_STATUSES)
         .order("sort_order")
         .order("name");
       if (error) throw error;
@@ -143,7 +143,7 @@ export function useLocationListingCounts(locationNames: readonly string[]) {
             const { count, error } = await supabase
               .from("properties")
               .select("id", { count: "exact", head: true })
-              .eq("status", PUBLIC_PROPERTY_STATUS)
+              .in("status", ACTIVE_PROPERTY_STATUSES)
               .or(`city.ilike.${name},district.ilike.${name}`);
             if (error) throw error;
             return [name, count ?? 0] as const;

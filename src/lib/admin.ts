@@ -81,6 +81,17 @@ export function useSaveRow(table: TableName) {
       id?: string | undefined;
       values: Record<string, unknown>;
     }) => {
+      if (table === "properties") {
+        const properties = db().from("properties");
+        const operation = id ? properties.update(values).eq("id", id) : properties.insert(values);
+        const { data, error } = await operation.select("id").maybeSingle();
+        if (error?.code === "23505" && error.message.includes("properties_slug_key")) {
+          throw new Error("This property URL is already in use. Enter a different Slug (url).");
+        }
+        if (error) throw error;
+        if (!data) throw new Error("No property was saved. Check your admin access and try again.");
+        return;
+      }
       if (id) {
         const { error } = await db().from(table).update(values).eq("id", id);
         if (error) throw error;
@@ -94,6 +105,10 @@ export function useSaveRow(table: TableName) {
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["homepage-featured-properties"] });
+      if (table === "properties") {
+        qc.invalidateQueries({ queryKey: ["property"] });
+        qc.invalidateQueries({ queryKey: ["similar"] });
+      }
       if (table === "agents") qc.invalidateQueries({ queryKey: publicAgentsQueryKey });
       toast.success("Saved");
     },
@@ -113,6 +128,10 @@ export function useDeleteRow(table: TableName) {
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
       qc.invalidateQueries({ queryKey: ["properties"] });
       qc.invalidateQueries({ queryKey: ["homepage-featured-properties"] });
+      if (table === "properties") {
+        qc.invalidateQueries({ queryKey: ["property"] });
+        qc.invalidateQueries({ queryKey: ["similar"] });
+      }
       if (table === "agents") qc.invalidateQueries({ queryKey: publicAgentsQueryKey });
       toast.success("Deleted");
     },
@@ -120,14 +139,45 @@ export function useDeleteRow(table: TableName) {
   });
 }
 
+async function decodeImage(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+}
+
 export async function uploadMedia(file: File, bucket = "media"): Promise<string> {
-  const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_")}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false });
+  if (bucket === "property-images") {
+    const previewUrl = URL.createObjectURL(file);
+    try {
+      await decodeImage(previewUrl);
+    } catch {
+      throw new Error(
+        `Could not open ${file.name}. Choose a supported image such as JPG, PNG or WebP.`,
+      );
+    } finally {
+      URL.revokeObjectURL(previewUrl);
+    }
+  }
+
+  const path = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_")}`;
+  const storage = supabase.storage.from(bucket);
+  const { error } = await storage.upload(path, file, { upsert: false });
   if (error) throw error;
-  const { data } = await supabase.storage
-    .from(bucket)
-    .createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-  return data?.signedUrl ?? path;
+  if (bucket === "property-images") {
+    const { data } = storage.getPublicUrl(path);
+    try {
+      await decodeImage(data.publicUrl);
+    } catch {
+      await storage.remove([path]);
+      throw new Error(
+        `Could not load ${file.name} from public property storage. Please try again.`,
+      );
+    }
+    return data.publicUrl;
+  }
+  const { data, error: urlError } = await storage.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+  if (urlError) throw urlError;
+  return data.signedUrl;
 }
 
 export function formatLKR(value: number | null | undefined) {
