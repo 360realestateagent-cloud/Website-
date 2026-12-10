@@ -39,6 +39,8 @@ export interface Field {
   type: FieldType;
   options?: { label: string; value: string }[];
   step?: number | "any";
+  min?: number;
+  max?: number;
   required?: boolean;
   full?: boolean;
   placeholder?: string;
@@ -307,6 +309,8 @@ export function ResourceManager({
                     id={f.name}
                     type={f.type === "number" ? "number" : "text"}
                     step={f.step}
+                    min={f.min}
+                    max={f.max}
                     maxLength={f.type === "text" ? 500 : undefined}
                     placeholder={f.placeholder}
                     value={values[f.name] ?? ""}

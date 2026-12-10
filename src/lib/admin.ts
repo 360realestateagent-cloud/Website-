@@ -88,6 +88,11 @@ export function useSaveRow(table: TableName) {
         if (error?.code === "23505" && error.message.includes("properties_slug_key")) {
           throw new Error("This property URL is already in use. Enter a different Slug (url).");
         }
+        if (error?.code === "22003") {
+          throw new Error(
+            "A property number is outside the database range. Check the price, counts and coordinates.",
+          );
+        }
         if (error) throw error;
         if (!data) throw new Error("No property was saved. Check your admin access and try again.");
         return;
