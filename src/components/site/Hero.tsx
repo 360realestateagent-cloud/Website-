@@ -73,13 +73,14 @@ export function Hero() {
     void video.play();
   };
 
-  const submitMobileSearch = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const keyword = mobileKeyword.trim();
-    const propertyPath = tab.toLowerCase();
-    window.location.assign(
-      `/properties/${propertyPath}${keyword ? `?keyword=${encodeURIComponent(keyword)}` : ""}`,
-    );
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(event.currentTarget)) {
+      if (typeof value === "string" && value.trim()) params.set(key, value.trim());
+    }
+    const query = params.toString();
+    window.location.assign(`/properties/${tab.toLowerCase()}${query ? `?${query}` : ""}`);
   };
 
   return (
@@ -126,7 +127,7 @@ export function Hero() {
               delay: prefersReducedMotion ? 0 : 0.12,
               ease: [0.22, 1, 0.36, 1],
             }}
-            onSubmit={submitMobileSearch}
+            onSubmit={submitSearch}
             className="mobile-hero-search mt-5 flex h-14 w-full max-w-[400px] items-center rounded-xl border border-white/30 bg-white/[0.94] px-4 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.8)] transition-all duration-300 focus-within:border-gold focus-within:shadow-[0_16px_40px_-14px_color-mix(in_srgb,var(--gold)_45%,transparent)]"
           >
             <label htmlFor="mobile-hero-search" className="sr-only">
@@ -135,6 +136,7 @@ export function Hero() {
             <input
               id="mobile-hero-search"
               type="search"
+              name="keyword"
               value={mobileKeyword}
               onChange={(event) => setMobileKeyword(event.target.value)}
               placeholder="Search properties..."
@@ -165,9 +167,10 @@ export function Hero() {
           {mobileAdvancedOpen && (
             <form
               id="mobile-advanced-search"
-              onSubmit={submitMobileSearch}
+              onSubmit={submitSearch}
               className="hero-search-panel mt-2 w-full max-w-[400px] rounded-2xl p-2 text-left shadow-luxe"
             >
+              <input type="hidden" name="keyword" value={mobileKeyword} />
               <div className="grid grid-cols-3 gap-1 p-1">
                 {tabs.map((t) => (
                   <button
@@ -188,7 +191,7 @@ export function Hero() {
               <div className="grid grid-cols-2 gap-2 p-1 pt-2">
                 <label className="relative col-span-2 block min-w-0">
                   <span className="sr-only">District</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="district" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       District
                     </option>
@@ -203,7 +206,7 @@ export function Hero() {
                 </label>
                 <label className="relative col-span-2 block min-w-0">
                   <span className="sr-only">Property type</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="propertyType" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Property Type
                     </option>
@@ -218,12 +221,14 @@ export function Hero() {
                 </label>
                 <label className="relative block min-w-0">
                   <span className="sr-only">Bedrooms</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="bedrooms" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Beds
                     </option>
                     {[1, 2, 3, 4, 5].map((b) => (
-                      <option key={b}>{b}+</option>
+                      <option key={b} value={b}>
+                        {b}+
+                      </option>
                     ))}
                   </select>
                   <span className={fieldAdornmentClass} aria-hidden="true">
@@ -233,12 +238,14 @@ export function Hero() {
                 </label>
                 <label className="relative block min-w-0">
                   <span className="sr-only">Bathrooms</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="bathrooms" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Baths
                     </option>
                     {[1, 2, 3, 4].map((b) => (
-                      <option key={b}>{b}+</option>
+                      <option key={b} value={b}>
+                        {b}+
+                      </option>
                     ))}
                   </select>
                   <span className={fieldAdornmentClass} aria-hidden="true">
@@ -248,14 +255,14 @@ export function Hero() {
                 </label>
                 <label className="relative col-span-2 block min-w-0">
                   <span className="sr-only">Max price</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="maxPrice" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Max Price
                     </option>
-                    <option>Rs. 25 Mn</option>
-                    <option>Rs. 50 Mn</option>
-                    <option>Rs. 100 Mn</option>
-                    <option>Rs. 250 Mn+</option>
+                    <option value="25000000">Rs. 25 Mn</option>
+                    <option value="50000000">Rs. 50 Mn</option>
+                    <option value="100000000">Rs. 100 Mn</option>
+                    <option value="250000000">Rs. 250 Mn</option>
                   </select>
                   <span className={fieldAdornmentClass} aria-hidden="true">
                     <Banknote className="size-3.5" />
@@ -296,7 +303,8 @@ export function Hero() {
             </h1>
           </motion.div>
 
-          <motion.div
+          <motion.form
+            onSubmit={submitSearch}
             initial={
               prefersReducedMotion ? false : { opacity: 0, y: 28, scale: 0.98, filter: "blur(5px)" }
             }
@@ -311,6 +319,7 @@ export function Hero() {
             <div className="grid grid-cols-3 gap-1 p-1 sm:flex sm:p-2">
               {tabs.map((t) => (
                 <button
+                  type="button"
                   key={t}
                   onClick={() => setTab(t)}
                   aria-pressed={tab === t}
@@ -328,7 +337,7 @@ export function Hero() {
             <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-2 p-1.5 pt-1 sm:gap-3 sm:p-3 md:grid-cols-2 lg:grid-cols-4">
               <label className="relative block min-w-0">
                 <span className="sr-only">District</span>
-                <select className={fieldClass} defaultValue="">
+                <select name="district" className={fieldClass} defaultValue="">
                   <option value="" disabled>
                     District
                   </option>
@@ -343,7 +352,7 @@ export function Hero() {
               </label>
               <label className="relative block min-w-0">
                 <span className="sr-only">Property type</span>
-                <select className={fieldClass} defaultValue="">
+                <select name="propertyType" className={fieldClass} defaultValue="">
                   <option value="" disabled>
                     Property Type
                   </option>
@@ -359,12 +368,14 @@ export function Hero() {
               <div className="col-span-2 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:gap-3 md:col-span-1">
                 <label className="relative block min-w-0">
                   <span className="sr-only">Bedrooms</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="bedrooms" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Beds
                     </option>
                     {[1, 2, 3, 4, 5].map((b) => (
-                      <option key={b}>{b}+</option>
+                      <option key={b} value={b}>
+                        {b}+
+                      </option>
                     ))}
                   </select>
                   <span className={fieldAdornmentClass} aria-hidden="true">
@@ -374,12 +385,14 @@ export function Hero() {
                 </label>
                 <label className="relative block min-w-0">
                   <span className="sr-only">Bathrooms</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="bathrooms" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Baths
                     </option>
                     {[1, 2, 3, 4].map((b) => (
-                      <option key={b}>{b}+</option>
+                      <option key={b} value={b}>
+                        {b}+
+                      </option>
                     ))}
                   </select>
                   <span className={fieldAdornmentClass} aria-hidden="true">
@@ -391,14 +404,14 @@ export function Hero() {
               <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:gap-3 md:col-span-1">
                 <label className="relative block min-w-0">
                   <span className="sr-only">Max price</span>
-                  <select className={fieldClass} defaultValue="">
+                  <select name="maxPrice" className={fieldClass} defaultValue="">
                     <option value="" disabled>
                       Max Price
                     </option>
-                    <option>Rs. 25 Mn</option>
-                    <option>Rs. 50 Mn</option>
-                    <option>Rs. 100 Mn</option>
-                    <option>Rs. 250 Mn+</option>
+                    <option value="25000000">Rs. 25 Mn</option>
+                    <option value="50000000">Rs. 50 Mn</option>
+                    <option value="100000000">Rs. 100 Mn</option>
+                    <option value="250000000">Rs. 250 Mn</option>
                   </select>
                   <span className={fieldAdornmentClass} aria-hidden="true">
                     <Banknote className="size-3.5 shrink-0 lg:size-4" />
@@ -406,6 +419,7 @@ export function Hero() {
                   </span>
                 </label>
                 <Button
+                  type="submit"
                   variant="gold"
                   className="h-10 rounded-lg px-4 text-xs sm:px-6 sm:text-sm lg:h-11 lg:rounded-xl"
                 >
@@ -413,7 +427,7 @@ export function Hero() {
                 </Button>
               </div>
             </div>
-          </motion.div>
+          </motion.form>
 
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}

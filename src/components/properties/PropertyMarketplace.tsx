@@ -34,9 +34,22 @@ export function PropertyMarketplace({
   const [filters, setFilters] = useState<PropertyFilters>(draft);
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const keyword = new URLSearchParams(window.location.search).get("keyword") || "";
-    if (!keyword) return;
-    const nextFilters = { sort: "newest", keyword, page: 1 };
+    const params = new URLSearchParams(window.location.search);
+    const nextFilters: PropertyFilters = { sort: "newest", page: 1 };
+    const numericFilters = ["bedrooms", "bathrooms", "maxPrice"] as const;
+    for (const key of ["keyword", "district", "propertyType"] as const) {
+      const value = params.get(key)?.trim();
+      if (value) nextFilters[key] = value;
+    }
+    for (const key of numericFilters) {
+      const value = params.get(key)?.trim();
+      if (value && Number.isFinite(Number(value)) && Number(value) >= 0) {
+        nextFilters[key] = value;
+      }
+    }
+    if (numericFilters.some((key) => nextFilters[key]) || nextFilters.propertyType) {
+      setShow(true);
+    }
     setDraft(nextFilters);
     setFilters(nextFilters);
   }, []);
